@@ -61,6 +61,20 @@ average_rentals <- function(rentals) {
   return(mean(rentals, na.rm = TRUE))
 }
 
+# Summarize the known daily rental counts for one group.
+summarize_rentals <- function(rentals) {
+  # Reuse the same input validation and missing-value policy as the average.
+  average <- average_rentals(rentals)
+  observed <- rentals[!is.na(rentals)]
+  n <- length(observed)
+
+  median <- if (n > 0L) as.double(stats::median(observed)) else NA_real_
+  # Sample variance uses n - 1, so it requires at least two observations.
+  variance <- if (n > 1L) stats::var(observed) else NA_real_
+
+  return(list(n = n, average = average, median = median, variance = variance))
+}
+
 # Format counts with thousands separators and a consistent decimal point.
 format_console_number <- function(value, digits = 2) {
   if (length(value) != 1 || is.na(value)) {

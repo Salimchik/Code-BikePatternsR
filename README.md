@@ -43,6 +43,20 @@ The visualisation script reads the prepared CSV created by the preparation scrip
 
 The shared functions are loaded automatically by the scripts.
 
+## Running the tests
+
+Install the test dependency once with `install.packages("testthat")`. With
+the project open in RStudio, run:
+
+```r
+source("tests/run_tests.R")
+```
+
+From a terminal at the project root, run `Rscript tests/run_tests.R`.
+The tests cover data preparation, rental statistics and the weather-group
+counts. They read the original dataset for the weather-count regression check
+and do not regenerate any CSV or PNG files.
+
 ## Main scripts
 
 | File | Purpose |
