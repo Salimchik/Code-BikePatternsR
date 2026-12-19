@@ -75,6 +75,21 @@ summarize_rentals <- function(rentals) {
   return(list(n = n, average = average, median = median, variance = variance))
 }
 
+# Keep empty factor levels and count daily records, even if a rental count is missing.
+summarize_rentals_by_group <- function(data, rental_column, ...) {
+  data |>
+    dplyr::group_by(..., .drop = FALSE) |>
+    dplyr::summarize({
+      statistics <- summarize_rentals({{ rental_column }})
+      data.frame(
+        days = dplyr::n(),
+        average = statistics$average,
+        median = statistics$median,
+        variance = statistics$variance
+      )
+    }, .groups = "drop")
+}
+
 # Format counts with thousands separators and a consistent decimal point.
 format_console_number <- function(value, digits = 2) {
   if (length(value) != 1 || is.na(value)) {
@@ -129,22 +144,33 @@ console_check <- function(label, passed) {
 }
 
 # Print one clean table row for each group, without console vector indexes.
-console_group_table <- function(title, group_header, group_names, days, averages) {
+console_group_table <- function(title, group_header, group_names, days, averages,
+                                medians = NULL, variances = NULL) {
   console_heading(title)
 
-  cat(sprintf("  %-27s %10s %18s\n", group_header, "Days", "Average / day"))
-  cat(crayon::blue(paste(rep("-", 59), collapse = "")), "\n", sep = "")
+  statistics <- list(`Average / day` = averages)
+  if (!is.null(medians)) {
+    statistics[["Median / day"]] <- medians
+  }
+  if (!is.null(variances)) {
+    statistics[["Sample variance"]] <- variances
+  }
+
+  labels <- paste(sprintf("%18s", names(statistics)), collapse = " ")
+  header <- sprintf("  %-27s %10s %s", group_header, "Days", labels)
+  cat(header, "\n", crayon::blue(strrep("-", nchar(header))), "\n", sep = "")
 
   for (i in seq_along(group_names)) {
-    average_text <- if (is.na(averages[i])) {
-      crayon::yellow(sprintf("%18s", "No data"))
-    } else {
-      crayon::green(sprintf("%18s", format_console_number(averages[i])))
-    }
+    values <- vapply(statistics, function(column) {
+      if (is.na(column[i])) {
+        return(crayon::yellow(sprintf("%18s", "No data")))
+      }
+      crayon::green(sprintf("%18s", format_console_number(column[i])))
+    }, character(1))
 
     cat(
       sprintf("  %-27s %10s ", group_names[i], formatC(days[i], format = "d", big.mark = ",")),
-      average_text,
+      paste(values, collapse = " "),
       "\n",
       sep = ""
     )

@@ -1,5 +1,5 @@
-"weather","days","average"
-"Clear",463,4876.78617710583
-"Mist or cloudy",247,4035.86234817814
-"Light rain or snow",21,1803.28571428571
-"Heavy rain or snow",0,NA
+"weather","days","average","median","variance"
+"Clear",463,4876.78617710583,4844,3532460.06457042
+"Mist or cloudy",247,4035.86234817814,4040,3272878.69642211
+"Light rain or snow",21,1803.28571428571,1817,1538305.51428571
+"Heavy rain or snow",0,NA,NA,NA

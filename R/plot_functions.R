@@ -17,6 +17,25 @@ weather_day_counts <- function(data) {
     dplyr::summarize(days = dplyr::n(), .groups = "drop")
 }
 
+# Use the same daily observations in the user-type summary and chart 6.
+daily_rentals_by_user <- function(data) {
+  daily_rentals <- data |>
+    dplyr::select(season, weather, casual, registered) |>
+    tidyr::pivot_longer(
+      cols = c(casual, registered),
+      names_to = "user_type",
+      values_to = "rentals"
+    )
+  daily_rentals$season <- factor(daily_rentals$season, levels = bike_plot_seasons)
+  daily_rentals$weather <- factor(daily_rentals$weather, levels = names(bike_weather_colors))
+  daily_rentals$user_type <- factor(
+    daily_rentals$user_type,
+    levels = c("casual", "registered"),
+    labels = c("Casual users", "Registered users")
+  )
+  daily_rentals
+}
+
 # The subtitle follows the years in the data passed to the plot.
 bike_plot_period <- function(data) {
   years <- sort(unique(format(as.Date(data$dteday), "%Y")))
@@ -305,19 +324,7 @@ plot_rentals_by_weather <- function(data, selected_season, use_bbc = TRUE,
   counts <- weather_day_counts(season_data) |>
     dplyr::filter(season == selected_season)
 
-  daily_rentals <- season_data |>
-    dplyr::select(weather, casual, registered) |>
-    tidyr::pivot_longer(
-      cols = c(casual, registered),
-      names_to = "user_type",
-      values_to = "rentals"
-    )
-  daily_rentals$user_type <- factor(
-    daily_rentals$user_type,
-    levels = c("casual", "registered"),
-    labels = c("Casual users", "Registered users")
-  )
-  daily_rentals$weather <- factor(daily_rentals$weather, levels = names(bike_weather_colors))
+  daily_rentals <- daily_rentals_by_user(season_data)
 
   weather_axis <- paste0(
     c("Clear", "Mist or\ncloudy", "Light rain\nor snow", "Heavy rain\nor snow"),

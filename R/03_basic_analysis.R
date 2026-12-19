@@ -3,7 +3,8 @@
 # This script loads and prepares its own data, so it can run independently.
 
 # 1. Load shared functions and prepare the original data.
-source("R/functions.R")
+source("R/functions.R", local = TRUE)
+source("R/plot_functions.R", local = TRUE)
 
 bike_raw <- read.csv("data/raw/day.csv")
 bike <- prepare_bike_data(bike_raw)
@@ -32,27 +33,24 @@ console_group_table(
   averages = day_type_summary$average
 )
 
-# 3. Compare clear weather (code 1) with all other weather categories together.
-clear_days <- bike |>
-  dplyr::filter(weathersit == 1)
-other_weather <- bike |>
-  dplyr::filter(weathersit != 1)
-
-average_clear <- average_rentals(clear_days$cnt)
-average_other <- average_rentals(other_weather$cnt)
-
-weather_group_summary <- data.frame(
-  weather_group = c("Clear", "Other conditions"),
-  days = c(nrow(clear_days), nrow(other_weather)),
-  average = c(average_clear, average_other)
-)
+# 3. Compare clear weather (code 1) with all other recorded conditions.
+# Calculate each statistic from daily observations within the pooled group.
+weather_group_summary <- bike |>
+  dplyr::filter(!is.na(weathersit)) |>
+  dplyr::mutate(weather_group = factor(
+    dplyr::if_else(weathersit == 1, "Clear", "Other conditions"),
+    levels = c("Clear", "Other conditions")
+  )) |>
+  summarize_rentals_by_group(cnt, weather_group)
 
 console_group_table(
   title = "BikePatternsR: Clear versus other weather",
   group_header = "Weather group",
   group_names = weather_group_summary$weather_group,
   days = weather_group_summary$days,
-  averages = weather_group_summary$average
+  averages = weather_group_summary$average,
+  medians = weather_group_summary$median,
+  variances = weather_group_summary$variance
 )
 
 # 4. Replace the season calculation loop with a grouped summary.
@@ -76,25 +74,18 @@ console_group_table(
   averages = season_summary$average
 )
 
-# 5. Inspect every weather category separately, including its number of days.
-# .drop = FALSE keeps unused factor levels, including heavy rain or snow.
-# Its empty group has days = 0 and average = NA, displayed as "No data".
+# 5. Summarize each weather category, including categories without days.
 weather_summary <- bike |>
-  dplyr::group_by(weather, .drop = FALSE) |>
-  dplyr::summarize(
-    days = dplyr::n(),
-    average = average_rentals(cnt),
-    .groups = "keep"
-  ) |>
-  dplyr::ungroup() |>
-  dplyr::arrange(weather)
+  summarize_rentals_by_group(cnt, weather)
 
 console_group_table(
   title = "BikePatternsR: Rentals by weather category",
   group_header = "Weather",
   group_names = as.character(weather_summary$weather),
   days = weather_summary$days,
-  averages = weather_summary$average
+  averages = weather_summary$average,
+  medians = weather_summary$median,
+  variances = weather_summary$variance
 )
 
 # 6. Apply the same function to the three numeric rental-count columns.
@@ -159,7 +150,13 @@ top5_days <- bike |>
 
 console_top_days(top5_days)
 
-# 9. Export all seven result tables with their original numeric precision.
+# 9. Compare the user types within each season and weather category.
+# The day counts match chart 3. Chart 6 plots the same daily rental values.
+season_weather_user_summary <- bike |>
+  daily_rentals_by_user() |>
+  summarize_rentals_by_group(rentals, season, weather, user_type)
+
+# 10. Export the result tables with their original numeric precision.
 # The display helpers add colors and rounding only when printing to the console.
 summary_tables <- list(
   day_type_summary = day_type_summary,
@@ -168,7 +165,8 @@ summary_tables <- list(
   weather_summary = weather_summary,
   user_type_summary = user_type_summary,
   season_day_type_comparison = season_day_type_comparison,
-  top5_days = top5_days
+  top5_days = top5_days,
+  season_weather_user_summary = season_weather_user_summary
 )
 
 dir.create("output/tables", recursive = TRUE, showWarnings = FALSE)

@@ -53,9 +53,9 @@ source("tests/run_tests.R")
 ```
 
 From a terminal at the project root, run `Rscript tests/run_tests.R`.
-The tests cover data preparation, rental statistics and the weather-group
-counts. They read the original dataset for the weather-count regression check
-and do not regenerate any CSV or PNG files.
+The tests cover data preparation, rental statistics and weather-group counts.
+They also check the weather summary exports against the original data and
+the weather charts. The export test writes CSVs to a temporary directory.
 
 ## Main scripts
 
@@ -78,21 +78,22 @@ data/processed/bike_clean.csv
 
 The prepared dataset contains 731 daily records and 18 columns.
 
-The analysis script saves seven CSV files in `output/tables/`:
+The analysis script saves eight CSV files in `output/tables/`:
 
 | File | Contents |
 |---|---|
 | `day_type_summary.csv` | Working days compared with weekends and holidays. |
-| `weather_group_summary.csv` | Clear weather compared with other conditions. |
+| `weather_group_summary.csv` | Days, mean, median and sample variance for clear and other weather. |
 | `season_summary.csv` | Average daily rentals by season. |
-| `weather_summary.csv` | Average daily rentals by weather category. |
+| `weather_summary.csv` | Days, mean, median and sample variance for each weather category. |
 | `user_type_summary.csv` | Average daily rentals by user category. |
 | `season_day_type_comparison.csv` | Day types compared within each season. |
 | `top5_days.csv` | The five days with the highest rental counts. |
+| `season_weather_user_summary.csv` | Days, mean, median and sample variance by season, weather and user type. |
 
 Generated CSV files are updated when the corresponding script is run again.
 
-Averages are displayed with two decimal places in the console. The CSV exports retain additional numerical precision.
+Statistics are displayed with two decimal places in the console. The CSV exports retain additional numerical precision.
 
 The visualisation script saves eleven PNGs in `output/figures/`:
 
@@ -118,7 +119,15 @@ The inspection script checks:
 - Duplicate record identifiers.
 - Whether casual and registered rentals add up to total rentals.
 
-Weather categories without observations are retained with zero days and an unavailable average. The console displays this as `No data`, while the CSV contains `NA`.
+The weather tables count matching daily records in `days`. Their statistics use
+the available rental counts. Groups without observations have zero days and
+unavailable statistics. Sample variance requires at least two known rental
+counts. The console displays unavailable statistics as `No data` and the CSV
+contains `NA`.
+
+Use chart 3 to check the number of days in each season and weather group. Chart 6
+shows the daily rental counts behind the mean, median and variance for the two
+user types in each season. The user types refer to the same set of days.
 
 Rental counts represent rentals, not the number of unique people.
 

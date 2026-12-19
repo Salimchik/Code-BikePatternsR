@@ -1,0 +1,33 @@
+"season","weather","user_type","days","average","median","variance"
+"Winter","Clear","Casual users",111,374.432432432432,255,110444.993120393
+"Winter","Clear","Registered users",111,2436.7027027027,2046,1591684.5017199
+"Winter","Mist or cloudy","Casual users",66,284.530303030303,166.5,219374.222144522
+"Winter","Mist or cloudy","Registered users",66,2072.63636363636,1790,1061733.74265734
+"Winter","Light rain or snow","Casual users",4,70.25,40,6825.58333333333
+"Winter","Light rain or snow","Registered users",4,864.5,524.5,553808.333333333
+"Winter","Heavy rain or snow","Casual users",0,NA,NA,NA
+"Winter","Heavy rain or snow","Registered users",0,NA,NA,NA
+"Spring","Clear","Casual users",113,1295.46902654867,1026,584122.98340708
+"Spring","Clear","Registered users",113,4253.0796460177,4232,1481906.09181416
+"Spring","Mist or cloudy","Casual users",68,834.029411764706,685,332081.849868306
+"Spring","Mist or cloudy","Registered users",68,3402.67647058824,3425.5,1690251.50570676
+"Spring","Light rain or snow","Casual users",3,140,121,1141
+"Spring","Light rain or snow","Registered users",3,1029,907,184219
+"Spring","Heavy rain or snow","Casual users",0,NA,NA,NA
+"Spring","Heavy rain or snow","Registered users",0,NA,NA,NA
+"Summer","Clear","Casual users",136,1234.88970588235,1053,308512.943300654
+"Summer","Clear","Registered users",136,4643.36764705882,4336,1596469.00457516
+"Summer","Mist or cloudy","Casual users",48,1175.14583333333,1024,453481.148492908
+"Summer","Mist or cloudy","Registered users",48,4047.33333333333,3850,1496019.12056738
+"Summer","Light rain or snow","Casual users",4,434.75,178.5,306871.583333333
+"Summer","Light rain or snow","Registered users",4,2317,2192,464570
+"Summer","Heavy rain or snow","Casual users",0,NA,NA,NA
+"Summer","Heavy rain or snow","Registered users",0,NA,NA,NA
+"Fall","Clear","Casual users",103,878.165048543689,695,448349.296021321
+"Fall","Clear","Registered users",103,4165.39805825243,3970,1917193.26156482
+"Fall","Mist or cloudy","Casual users",65,582.707692307692,470,189919.960096154
+"Fall","Mist or cloudy","Registered users",65,4071.29230769231,3767,1708291.92884615
+"Fall","Light rain or snow","Casual users",10,145.5,135.5,10549.1666666667
+"Fall","Light rain or snow","Registered users",10,1816.1,1921,1526965.21111111
+"Fall","Heavy rain or snow","Casual users",0,NA,NA,NA
+"Fall","Heavy rain or snow","Registered users",0,NA,NA,NA
