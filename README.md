@@ -45,7 +45,7 @@ The shared functions are loaded automatically by the scripts.
 
 ## Running the tests
 
-Install the test dependency once with `install.packages("testthat")`. With
+Install the test dependencies once with `install.packages(c("testthat", "png"))`. With
 the project open in RStudio, run:
 
 ```r
@@ -53,9 +53,12 @@ source("tests/run_tests.R")
 ```
 
 From a terminal at the project root, run `Rscript tests/run_tests.R`.
-The tests cover data preparation, rental statistics and weather-group counts.
-They also check the weather summary exports against the original data and
-the weather charts. The export test writes CSVs to a temporary directory.
+The tests cover data preparation, rental statistics, data properties, all eight
+charts, and the full project pipeline. The pipeline test runs the four scripts
+in fresh R sessions in a temporary directory, reads back the exported CSVs and
+PNGs, and checks that repeating the numeric analysis gives the same results.
+The `png` package decodes the generated images during the tests.
+See [tests/TESTING.md](tests/TESTING.md) for the testing methods and the recorded results.
 
 ## Main scripts
 

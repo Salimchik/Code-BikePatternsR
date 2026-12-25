@@ -87,10 +87,20 @@ plot_daily_rentals <- function(data, use_bbc = TRUE) {
   daily$dteday <- as.Date(daily$dteday)
   daily <- daily |>
     dplyr::arrange(dteday)
-  subtitle <- sprintf("%d daily observations across %s", nrow(daily), bike_plot_period(daily))
+  subtitle <- if (nrow(daily) == 0L) {
+    "No days match the selected filters."
+  } else {
+    sprintf("%d daily observations across %s", nrow(daily), bike_plot_period(daily))
+  }
+  # A line needs two observations. Show a point when only one is available.
+  daily_layer <- if (sum(!is.na(daily$cnt)) == 1L) {
+    ggplot2::geom_point(colour = "#24668A", size = 2, na.rm = TRUE)
+  } else {
+    ggplot2::geom_line(colour = "#24668A", linewidth = 0.55)
+  }
 
   ggplot2::ggplot(daily, ggplot2::aes(x = dteday, y = cnt)) +
-    ggplot2::geom_line(colour = "#24668A", linewidth = 0.55) +
+    daily_layer +
     ggplot2::scale_x_date(
       date_breaks = "3 months",
       labels = function(dates) {
@@ -124,8 +134,8 @@ plot_monthly_rentals_by_year <- function(data, use_bbc = TRUE, panels_per_row = 
     dplyr::group_by(year, month) |>
     dplyr::summarize(
       days = dplyr::n(),
-      casual = mean(casual),
-      registered = mean(registered),
+      casual = mean(casual, na.rm = TRUE),
+      registered = mean(registered, na.rm = TRUE),
       .groups = "drop"
     )
 
@@ -141,11 +151,22 @@ plot_monthly_rentals_by_year <- function(data, use_bbc = TRUE, panels_per_row = 
     levels = c("casual", "registered"),
     labels = c("Casual users", "Registered users")
   )
+  # Keep points for all observed months; only connect series with two or more.
+  line_rentals <- rentals |>
+    dplyr::group_by(year, user_type) |>
+    dplyr::filter(sum(!is.na(average_rentals)) >= 2L) |>
+    dplyr::ungroup()
 
   caption <- "Source: UCI Bike Sharing Dataset (Capital Bikeshare)."
+  subtitle <- "No days match the selected filters."
   if (nrow(monthly) > 0L) {
+    subtitle <- "2011 and 2012 compared month by month"
     day_range <- paste(unique(range(monthly$days)), collapse = " to ")
-    caption <- paste0("Days used per monthly average: ", day_range, ".\n", caption)
+    caption <- if (anyNA(data$casual) || anyNA(data$registered)) {
+      paste0("Daily records per month: ", day_range, ". Averages use known counts.\n", caption)
+    } else {
+      paste0("Days used per monthly average: ", day_range, ".\n", caption)
+    }
   }
 
   ggplot2::ggplot(
@@ -153,7 +174,7 @@ plot_monthly_rentals_by_year <- function(data, use_bbc = TRUE, panels_per_row = 
       x = month, y = average_rentals, group = year, colour = year
     )
   ) +
-    ggplot2::geom_line(ggplot2::aes(linetype = year), linewidth = 0.85, na.rm = TRUE) +
+    ggplot2::geom_line(data = line_rentals, ggplot2::aes(linetype = year), linewidth = 0.85, na.rm = TRUE) +
     ggplot2::geom_point(size = 1.8, na.rm = TRUE) +
     ggplot2::facet_wrap(
       ggplot2::vars(user_type), ncol = panels_per_row, scales = "fixed"
@@ -174,7 +195,7 @@ plot_monthly_rentals_by_year <- function(data, use_bbc = TRUE, panels_per_row = 
     ) +
     ggplot2::labs(
       title = "Monthly bike rentals by year",
-      subtitle = "2011 and 2012 compared month by month",
+      subtitle = subtitle,
       x = NULL, y = "Average rentals per day",
       colour = NULL, linetype = NULL, caption = caption
     ) +
@@ -218,8 +239,8 @@ plot_rentals_by_weekday <- function(data, use_bbc = TRUE) {
     dplyr::group_by(weekday, .drop = FALSE) |>
     dplyr::summarize(
       days = dplyr::n(),
-      casual = mean(casual),
-      registered = mean(registered),
+      casual = mean(casual, na.rm = TRUE),
+      registered = mean(registered, na.rm = TRUE),
       .groups = "drop"
     )
 
@@ -235,6 +256,11 @@ plot_rentals_by_weekday <- function(data, use_bbc = TRUE) {
   )
 
   weekday_labels <- paste0(weekday_names, "\nn = ", by_weekday$days)
+  count_note <- if (anyNA(data$casual) || anyNA(data$registered)) {
+    "n = number of daily records. Averages use known rental counts."
+  } else {
+    "n = number of days used for both averages."
+  }
   subtitle <- if (nrow(data) == 0L) {
     "No days match the selected filters."
   } else {
@@ -257,7 +283,7 @@ plot_rentals_by_weekday <- function(data, use_bbc = TRUE) {
     ggplot2::labs(
       title = "Bike rentals by day of the week", subtitle = subtitle,
       x = NULL, y = "Average rentals per day", fill = NULL,
-      caption = "n = number of days used for both averages.\nSource: UCI Bike Sharing Dataset (Capital Bikeshare)."
+      caption = paste0(count_note, "\nSource: UCI Bike Sharing Dataset (Capital Bikeshare).")
     ) +
     bike_plot_theme(use_bbc)
 }
