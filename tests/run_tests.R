@@ -4,6 +4,9 @@ if (!requireNamespace("testthat", quietly = TRUE)) {
 }
 
 # Load the functions without running the scripts that produce CSVs and PNGs.
+if (!all(file.exists(c("app/R/bike_analysis.R", "app/R/bike_charts.R", "app/data/day.csv")))) {
+  source("scripts/stage_shiny_app.R", local = TRUE)
+}
 bike_test_env <- new.env()
 bike_test_env$project_dir <- getwd()
 sys.source("R/functions.R", envir = bike_test_env)

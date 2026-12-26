@@ -47,3 +47,15 @@ po/*~
 
 # RStudio Connect folder
 rsconnect/
+
+# Staged copies and the generated Shinylive site (see scripts/).
+/app/R/bike_analysis.R
+/app/R/bike_charts.R
+/app/data/day.csv
+/build/site/
+/build/pages-preview/
+/build/r-library/
+
+# Local development files
+/PROGRESS.md
+/mock_ui/

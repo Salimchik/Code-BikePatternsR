@@ -5,7 +5,7 @@ testthat::test_that("the full project exports valid data, tables and figures", {
   dir.create("R")
   dir.create("data/raw", recursive = TRUE)
   scripts <- c("01_load_and_inspect.R", "02_clean_data.R", "03_basic_analysis.R", "04_visualize.R")
-  helpers <- c("functions.R", "plot_functions.R")
+  helpers <- c("functions.R", "plot_functions.R", "bike_analysis.R", "bike_charts.R")
   stopifnot(all(file.copy(file.path(project_dir, "R", c(scripts, helpers)), "R")))
   stopifnot(file.copy(file.path(project_dir, "data/raw/day.csv"), "data/raw"))
   input_hash <- tools::md5sum("data/raw/day.csv")

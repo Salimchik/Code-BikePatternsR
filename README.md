@@ -1,33 +1,65 @@
 # BikePatternsR
 
-A beginner R project about daily bicycle rentals.
+Explore 731 days of Capital Bikeshare rentals in Washington, DC, with an
+interactive Shiny dashboard or reproduce the same results with four R scripts.
 
 ## Question
 
-How are bicycle rentals related to weather, season, and working-day status?
+How do daily bicycle rentals vary across different conditions?
 
 ## Data
 
-The project uses `day.csv` from the [UCI Bike Sharing Dataset](https://archive.ics.uci.edu/dataset/275/bike+sharing+dataset).
+The project uses `day.csv` from the [Bike Sharing dataset](https://archive.ics.uci.edu/dataset/275/bike-sharing-dataset), created by Hadi Fanaee-T and published by the UCI Machine Learning Repository in 2013.
+
+The dataset is licensed under [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/). BikePatternsR prepares the daily data and produces derived summaries and visualizations.
+
+**Dataset citation**
+
+Fanaee-T, H. (2013). *Bike Sharing* [Dataset]. UCI Machine Learning Repository. [https://doi.org/10.24432/C5W894](https://doi.org/10.24432/C5W894).
 
 ## Requirements
 
-The project uses R and the following packages:
+The project was checked with R 4.6.1. Open `Code-BikePatternsR.Rproj` in
+RStudio and run commands from the repository root.
 
 - dplyr — filtering, grouping, and summarising data.
 - tidyr — organising comparison tables.
-- crayon — coloured console output.
 - ggplot2 — building and exporting charts.
-
-The current scripts have been checked using R 4.6.1.
-
-Install the required packages once:
+- shiny, bslib and DT — dashboard, responsive controls and interactive tables.
+- crayon — coloured console output.
 
 ```r
-install.packages(c("dplyr", "tidyr", "crayon", "ggplot2"))
+install.packages(c("dplyr", "tidyr", "ggplot2", "shiny", "bslib", "DT", "crayon"))
 ```
 
-## Running the project
+## Open the dashboard
+
+```r
+source("scripts/stage_shiny_app.R")
+shiny::runApp("app", launch.browser = TRUE)
+```
+
+The first command copies two shared R files and the daily CSV into `app/`
+and verifies their checksums. Run it after a fresh checkout and after editing
+the shared sources. The app can then run from that folder alone. Stop Shiny
+with the Stop button in RStudio or Ctrl+C in a terminal.
+
+| Tab | Try this |
+|---|---|
+| Overview | Hover over a day, click to pin it and step through adjacent dates with Previous / Next. Select a month to compare years. |
+| Weather & Seasons | Select a season on the counts chart and inspect the dots for each rider type. The local season selector affects the dot plot only. |
+| Rider Patterns | Compare weekdays or drag a box around points to see the number of days and their daily average. |
+| Temperature & Peaks | Inspect a point or a bar. The ranking uses up to five matching days. Temperature uses the dataset's 0–1 scale. |
+| Data & Methods | Choose one of eight summaries. Search and sort the view. Download CSV saves the complete filtered summary at the original precision. |
+
+**Example.** Choose **2012** and leave only **Summer** checked. Of 94 days,
+70 were clear, 23 misty or cloudy and one had light rain or snow. Selecting
+that weather alone shows 21 July with 1,264 casual and 3,195 registered
+rentals. One day has no sample variance. Clear all weather options to see an
+empty selection, then choose **Reset filters** to recover 731 days and
+3,292,679 rentals.
+
+## Reproduce the original analysis
 
 1. Open `Code-BikePatternsR.Rproj` in RStudio.
 2. Run the following commands in the Console:
@@ -45,20 +77,68 @@ The shared functions are loaded automatically by the scripts.
 
 ## Running the tests
 
-Install the test dependencies once with `install.packages(c("testthat", "png"))`. With
+Install the test dependencies once with `install.packages(c("testthat", "png", "withr"))`. With
 the project open in RStudio, run:
 
 ```r
 source("tests/run_tests.R")
 ```
 
-From a terminal at the project root, run `Rscript tests/run_tests.R`.
+From a terminal at the project root, run `Rscript --vanilla tests/run_tests.R`.
 The tests cover data preparation, rental statistics, data properties, all eight
 charts, and the full project pipeline. The pipeline test runs the four scripts
 in fresh R sessions in a temporary directory, reads back the exported CSVs and
 PNGs, and checks that repeating the numeric analysis gives the same results.
 The `png` package decodes the generated images during the tests.
 See [tests/TESTING.md](tests/TESTING.md) for the testing methods and the recorded results.
+
+## Static site with Shinylive
+
+The verified 103.9 MiB build uses R 4.6.0 in the browser. Chrome took a
+median of 20.74 seconds to load it over local HTTP. Revisited selections
+reuse plots within the current session. See the [browser results and package
+versions](tests/TESTING.md#static-build), [Chrome overview](tests/screenshots/shinylive-overview.png)
+and [Summer 2012 in Edge](tests/screenshots/shinylive-summer-2012.png).
+
+The browser runs R locally through webR. To preview an existing build, run
+`httpuv::runStaticServer("build/site/")` from the project root and open
+the printed HTTP address. Opening `index.html` directly bypasses the service
+worker. The first browser load takes longer than native Shiny.
+
+For a fresh build, install the build tools once. The verified combination uses
+shinylive 0.6.0 with assets 0.11.2. The archived carrier version matches the
+browser binary. These extra packages stay in a local, Git-ignored library.
+
+```r
+lib <- "build/r-library"
+dir.create(lib, recursive = TRUE, showWarnings = FALSE)
+.libPaths(c(lib, .libPaths()))
+install.packages(c("shinylive", "lobstr", "mirai", "nanonext"), lib = lib)
+install.packages(
+  "https://cloud.r-project.org/src/contrib/Archive/carrier/carrier_0.3.0.4.tar.gz",
+  lib = lib, repos = NULL, type = "source"
+)
+```
+
+In a new R session at the project root, run
+
+```r
+source("scripts/export_shinylive.R")
+httpuv::runStaticServer("build/site/")
+```
+
+The export command also works as `Rscript --vanilla scripts/export_shinylive.R`.
+It stages the shared files, bundles only [the app file list](scripts/app_files.txt),
+fetches webR binaries and checks the resulting files. The build needs network
+access. Daily data and app source code in the static site are visible to visitors.
+
+The [manual workflow](.github/workflows/shinylive.yml) installs the build
+and test packages, stages the app, runs the tests, exports the site and packages
+only `build/site/`. Its **publish** option defaults to off. Publication requires
+a separate decision, GitHub Pages configured for GitHub Actions and a manual
+run from the default branch with **publish** enabled.
+See [Shinylive export](https://posit-dev.github.io/r-shinylive/reference/export.html)
+and [GitHub Pages workflows](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages).
 
 ## Main scripts
 
@@ -68,8 +148,10 @@ See [tests/TESTING.md](tests/TESTING.md) for the testing methods and the recorde
 | `R/02_clean_data.R` | Prepare dates and category labels, then save the prepared dataset. |
 | `R/03_basic_analysis.R` | Calculate comparisons, display results, and export summary tables. |
 | `R/04_visualize.R` | Generate the eight project charts. |
-| `R/functions.R` | Provide shared functions for preparation, calculations, and console formatting. |
-| `R/plot_functions.R` | Build reusable ggplot charts from the prepared data. |
+| `R/bike_analysis.R`, `R/bike_charts.R` | Shared data preparation, eight summaries and eight plots. Edit these source files when changing the analysis. |
+| `R/functions.R`, `R/plot_functions.R` | Load the shared functions and supply console formatting and the PNG theme. |
+| `app/app.R`, `app/R/` | Load the data once, build the interface and update plots, details, tables and downloads from the same filtered days. |
+| `app/www/` | Local styles, mobile navigation and a browser-only CSV download helper for webR. |
 
 ## Generated outputs
 
@@ -132,10 +214,6 @@ Use chart 3 to check the number of days in each season and weather group. Chart 
 shows the daily rental counts behind the mean, median and variance for the two
 user types in each season. The user types refer to the same set of days.
 
-Rental counts represent rentals, not the number of unique people.
-
-## Current development
-
-The current version provides console output, CSV tables, and eight charts on rental patterns.
-
-Planned work includes an interactive Shiny application.
+One person can rent several times. Registered share divides registered
+rentals by all rentals in the selection. Comparisons describe historical
+associations. Season, weather and the types of day can vary together.
