@@ -25,11 +25,13 @@ RStudio and run commands from the repository root.
 - dplyr — filtering, grouping, and summarising data.
 - tidyr — organising comparison tables.
 - ggplot2 — building and exporting charts.
-- shiny, bslib and DT — dashboard, responsive controls and interactive tables.
+- shiny, bslib, htmltools and DT — dashboard, responsive controls and interactive tables.
+- plotly and htmlwidgets — eight interactive charts with locally served scripts.
 - crayon — coloured console output.
 
 ```r
-install.packages(c("dplyr", "tidyr", "ggplot2", "shiny", "bslib", "DT", "crayon"))
+install.packages(c("dplyr", "tidyr", "ggplot2", "shiny", "bslib", "DT", "crayon",
+                   "plotly", "htmlwidgets", "htmltools"))
 ```
 
 ## Open the dashboard
@@ -44,13 +46,26 @@ and verifies their checksums. Run it after a fresh checkout and after editing
 the shared sources. The app can then run from that folder alone. Stop Shiny
 with the Stop button in RStudio or Ctrl+C in a terminal.
 
+Hover over a mark for a quick reading. Click or tap it to keep the details
+below the chart. The sidebar filters control the whole dashboard, including
+the tables and CSVs. **Reset view** clears the current chart's zoom, series
+changes and selection. **Reset filters** restores all days and chart views.
+
 | Tab | Try this |
 |---|---|
-| Overview | Hover over a day, click to pin it and step through adjacent dates with Previous / Next. Select a month to compare years. |
-| Weather & Seasons | Select a season on the counts chart and inspect the dots for each rider type. The local season selector affects the dot plot only. |
-| Rider Patterns | Compare weekdays or drag a box around points to see the number of days and their daily average. |
-| Temperature & Peaks | Inspect a point or a bar. The ranking uses up to five matching days. Temperature uses the dataset's 0–1 scale. |
-| Data & Methods | Choose one of eight summaries. Search and sort the view. Download CSV saves the complete filtered summary at the original precision. |
+| Overview | Zoom into the daily line, pan along the dates and use Previous or Next to step through the filtered days. Toggle a year in the monthly chart or select a month to compare both years and sample sizes. |
+| Weather & Seasons | Highlight a weather category. Select a season's bar to update the comparison below. A point highlights the same date in both rider panels. The comparison season applies only to this chart. |
+| Rider Patterns | Toggle rider types by weekday. Use Box or Lasso on the scatter plot to count selected days and see their average. The two panels zoom together. |
+| Temperature & Peaks | Toggle weather categories or zoom into a shared temperature range. Each row keeps a common rental scale. Highlighting one rider type in the stacked bars preserves the totals and ranking. |
+| Data & Methods | Search and sort any of eight summaries. Download CSV saves the complete filtered summary at the original precision. |
+
+On touch screens, activate a tool before dragging and tap it again to return
+to page scrolling. On a phone, choose **Filters** to change the selection
+and **Back to charts** to return. Wide tables scroll sideways while search
+and paging stay in view. With the keyboard, focus a chart with Tab, explore with
+Left / Right or Home / End, and press Enter to pin details. Escape dismisses
+the tooltip or closes full screen. The dashboard honours the device's
+reduced-motion setting. Refreshing the page starts a new session.
 
 **Example.** Choose **2012** and leave only **Summer** checked. Of 94 days,
 70 were clear, 23 misty or cloudy and one had light rain or snow. Selecting
@@ -77,8 +92,8 @@ The shared functions are loaded automatically by the scripts.
 
 ## Running the tests
 
-Install the test dependencies once with `install.packages(c("testthat", "png", "withr"))`. With
-the project open in RStudio, run:
+Install the test dependencies once with `install.packages(c("testthat", "png", "withr", "jsonlite"))`.
+Run the suite from the project root in RStudio.
 
 ```r
 source("tests/run_tests.R")
@@ -90,13 +105,14 @@ charts, and the full project pipeline. The pipeline test runs the four scripts
 in fresh R sessions in a temporary directory, reads back the exported CSVs and
 PNGs, and checks that repeating the numeric analysis gives the same results.
 The `png` package decodes the generated images during the tests.
-See [tests/TESTING.md](tests/TESTING.md) for the testing methods and the recorded results.
+See [tests/TESTING.md](tests/TESTING.md) for the results and an optional
+[browser layout test](tests/TESTING.md#browser-checks) for both runtimes.
 
 ## Static site with Shinylive
 
-The verified 103.9 MiB build uses R 4.6.0 in the browser. Chrome took a
-median of 20.74 seconds to load it over local HTTP. Revisited selections
-reuse plots within the current session. See the [browser results and package
+The verified 114.7 MiB build uses R 4.6.0 in the browser. The loading screen
+shows progress while webR starts and loads the packages. Four charts reuse
+cached results within the current session. See the [browser results and package
 versions](tests/TESTING.md#static-build), [Chrome overview](tests/screenshots/shinylive-overview.png)
 and [Summer 2012 in Edge](tests/screenshots/shinylive-summer-2012.png).
 
@@ -151,7 +167,8 @@ and [GitHub Pages workflows](https://docs.github.com/en/pages/getting-started-wi
 | `R/bike_analysis.R`, `R/bike_charts.R` | Shared data preparation, eight summaries and eight plots. Edit these source files when changing the analysis. |
 | `R/functions.R`, `R/plot_functions.R` | Load the shared functions and supply console formatting and the PNG theme. |
 | `app/app.R`, `app/R/` | Load the data once, build the interface and update plots, details, tables and downloads from the same filtered days. |
-| `app/www/` | Local styles, mobile navigation and a browser-only CSV download helper for webR. |
+| `app/R/plots.R`, `app/R/interactive_plots.R` | Turn shared chart data into Plotly views with linked axes, tooltips and stable observation keys. |
+| `app/www/` | Local styles, keyboard controls, zoom, series highlighting, mobile navigation and a CSV download helper for webR. |
 
 ## Generated outputs
 

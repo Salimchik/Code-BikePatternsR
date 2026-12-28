@@ -2,6 +2,10 @@
 # These inline line icons work without an icon font or a network request.
 bike_icon <- function(name, size = 20) {
   path <- switch(name,
+    zoom = '<circle cx="10" cy="10" r="7"/><path d="M15 15l6 6M7 10h6m-3-3v6"/>',
+    pan = '<path d="M3 12h18M12 3v18M6 9l-3 3 3 3m12-6 3 3-3 3M9 6l3-3 3 3M9 18l3 3 3-3"/>',
+    select = '<rect x="3" y="4" width="18" height="16" stroke-dasharray="3 3" rx="2"/>',
+    lasso = '<path d="M9 18c-4-1-7-3-7-7 0-5 5-8 11-8 5 0 9 3 9 7 0 5-5 7-9 7m-2 2c1 2 4 3 7 2"/><circle cx="11" cy="17" r="2"/>',
     bike = '<circle cx="5" cy="16" r="4"/><circle cx="19" cy="16" r="4"/><path d="M5 16l5-8h6l-5 8H5m6 0L8 5H5m14 11L15 4h3"/>',
     filters = '<path d="M3 6h4m4 0h10M3 12h10m4 0h4M3 18h4m4 0h10"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="9" cy="18" r="2"/>',
     calendar = '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18M7 14h2m4 0h2m-8 3h2"/>',
@@ -44,31 +48,40 @@ metric_box <- function(title, id, icon) {
   )
 }
 
-chart_card <- function(id, title, caption, ..., tools = NULL, interactive = FALSE,
-                       detail = FALSE, class = "") {
+# plotlyOutput includes the widget tag and dependency metadata. Add focus and
+# screen reader attributes to the actual element, keeping both parts together.
+chart_output <- function(id, title) {
+  result <- plotly::plotlyOutput(id, height = "100%", reportTheme = FALSE)
+  result[[1]] <- htmltools::tagAppendAttributes(
+    result[[1]], tabindex = "0", role = "group", `aria-label` = title,
+    `aria-describedby` = paste("chart_keys", paste0(id, "_detail"))
+  )
+  result
+}
+
+chart_card <- function(id, title, caption, tools = NULL, class = "", series = NULL,
+                       modes = NULL, focus = FALSE) {
   bslib::card(
     full_screen = TRUE, fill = FALSE, class = paste("chart-card", class),
     bslib::card_header(
       div(tags$h2(title), tags$p(caption)), tools
     ),
     bslib::card_body(
-      class = "plot-wrap", padding = "0", fillable = TRUE,
-      plotOutput(
-        id, height = "100%",
-        click = if (interactive) paste0(id, "_click"),
-        hover = if (id == "daily") hoverOpts("daily_hover", delay = 100),
-        brush = if (id == "day_scatter") brushOpts("rider_brush", resetOnNew = TRUE)
-      )
+      fill = FALSE, padding = "0", chart_controls(id, title, series, modes, focus)
     ),
-    if (detail) bslib::card_footer(
+    bslib::card_body(
+      class = "plot-wrap", padding = "0", fillable = TRUE,
+      chart_output(id, title),
+      span(class = "chart-progress", role = "status", "Updating chart\u2026")
+    ),
+    bslib::card_footer(
       div(class = "detail-row", bike_icon("cursor", 18),
           div(role = "status", textOutput(paste0(id, "_detail"), inline = TRUE)),
           if (id == "daily") div(class = "step-day",
             actionButton("previous_day", "Previous", title = "Previous selected date"),
             actionButton("next_day", "Next", title = "Next selected date")
           ))
-    ),
-    ...
+    )
   )
 }
 
@@ -104,12 +117,16 @@ bike_ui <- function() {
     theme = dashboard_theme(),
     header = tags$head(
       table_assets,
+      plotly::as_widget(list())$dependencies,
       tags$link(rel = "stylesheet", href = "styles.css"),
       tags$link(rel = "icon", href = "data:,"),
       tags$script(src = "navigation.js", defer = NA),
+      tags$script(src = "charts.js", defer = NA),
       if (in_browser) tags$script(src = "download.js", defer = NA)
     ),
     sidebar = bike_sidebar(seasons, weather),
+    footer = span(id = "chart_keys", class = "visually-hidden",
+                  "Use left and right arrows to explore points, Home or End to jump and Enter to show details."),
     bslib::nav_panel("Overview", value = "overview", tag(
       page_intro("overview", "Rental overview",
                  "How do daily bicycle rentals vary across different conditions?"),
@@ -122,20 +139,20 @@ bike_ui <- function() {
         metric_box("Registered share", "share", "people")
       ),
       chart_card("daily", "Daily rentals over time",
-                 "Total rentals per day, including casual and registered riders.",
-                 interactive = TRUE, detail = TRUE),
+                 "Total rentals per day. Select a date for the rider breakdown.",
+                 modes = c(Zoom = "zoom", Pan = "pan")),
       chart_card("monthly", "Monthly bike rentals by year",
                  textOutput("monthly_note", inline = TRUE),
-                 interactive = TRUE, detail = TRUE, class = "paired")
+                 class = "paired", series = year_colours)
     )),
     bslib::nav_panel("Weather & Seasons", value = "weather", tag(
       page_intro("weather", "Weather & seasons",
                  "Check how many days support each comparison before comparing rentals."),
       chart_card("counts", "Days by season and weather",
-                 textOutput("sample_note", inline = TRUE), interactive = TRUE, detail = TRUE),
+                 textOutput("sample_note", inline = TRUE),
+                 series = bike_weather_colors, focus = TRUE, class = "weather-counts"),
       chart_card("by_weather", "Daily rentals by weather",
                  "Each dot represents one day for the selected season. Both panels use the same scale.",
-                 interactive = TRUE, detail = TRUE,
                  tools = selectInput("comparison_season", "Season for comparison",
                                      seasons, "Summer", selectize = FALSE), class = "paired"),
       table_card("weather_table", "Weather summary",
@@ -148,10 +165,12 @@ bike_ui <- function() {
       page_intro("riders", "Rider patterns",
                  "Compare casual and registered rentals across the week."),
       chart_card("weekday", "Average rentals by weekday",
-                 "Each pair of bars compares the same set of days.", interactive = TRUE, detail = TRUE),
+                 "Counts below each weekday show the number of days. Select a rider type to show or hide it.",
+                 series = rider_colours),
       chart_card("day_scatter", "Daily rentals by day type",
-                 "Casual rentals on the horizontal axis, registered rentals on the vertical axis.",
-                 interactive = TRUE, detail = TRUE, class = "paired"),
+                 "Each point pairs the casual and registered rentals on one day.",
+                 class = "paired",
+                 modes = c(Box = "select", Lasso = "lasso", Zoom = "zoom", Pan = "pan")),
       div(class = "two-tables",
           table_card("day_table", "Day type comparison"),
           table_card("rider_table", "Rentals by rider type"))
@@ -161,10 +180,11 @@ bike_ui <- function() {
                  "Compare temperatures across seasons and explore the busiest days."),
       chart_card("temperature", "Temperature and daily rentals",
                  "Temperature is normalised from 0 to 1. Each row has its own rental scale.",
-                 interactive = TRUE, detail = TRUE, class = "temperature-grid"),
+                 class = "temperature-grid", series = bike_weather_colors,
+                 modes = c(Zoom = "zoom", Pan = "pan")),
       chart_card("top", "Busiest rental days",
                  "Up to five days, ranked by total rentals. Earlier dates come first in a tie.",
-                 interactive = TRUE, detail = TRUE),
+                 series = rider_colours, focus = TRUE),
       table_card("top_table", "Top days in detail")
     )),
     bslib::nav_panel("Data & Methods", value = "methods", tag(

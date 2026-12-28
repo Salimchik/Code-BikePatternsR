@@ -33,8 +33,11 @@ svg {flex-shrink: 0;}
 }
 .navbar .navbar-nav .nav-link:focus-visible {outline-color: white; outline-offset: -4px;}
 .navbar .navbar-toggler {border: none; padding: 10px; color: white;}
+.navbar .navbar-toggle:focus-visible {outline-color: white; outline-offset: 1px;}
 .bslib-sidebar-layout {border: 0; background-color: #f3f7fa; --bslib-sidebar-border-color: var(--line);}
-.bslib-sidebar-layout > .main {min-width: 0; padding: 0; gap: 0; background: #f3f7fa;}
+/* Keep the absolutely positioned keyboard hint inside this scroll pane.
+   Otherwise its position below the last card also extends the document. */
+.bslib-sidebar-layout > .main {position: relative; min-width: 0; padding: 0; gap: 0; background: #f3f7fa;}
 .bslib-sidebar-layout > .sidebar {border-color: var(--line);}
 .sidebar .sidebar-content {padding-top: 23px;}
 .filter-heading,.selection,.detail-row,.btn,.value-box-title {
@@ -65,6 +68,15 @@ svg {flex-shrink: 0;}
 .source-note {display: grid; gap: 2px; border-top: 1px solid var(--line); padding-top: 15px; margin-top: 22px; color: var(--muted); font-size: 13px;}
 .source-note strong {font-weight: 600; color: var(--text);}
 .source-note a {color: var(--accent);}
+/* Keep Reset filters in reach on a laptop without shrinking touch targets. */
+@media (min-width: 576px) and (max-height: 835px) and (pointer: fine) {
+  .sidebar .sidebar-content {padding-block: 12px;}
+  .filter-heading {margin-bottom: 10px;}
+  .sidebar .shiny-input-container {margin-bottom: 10px;}
+  .sidebar .shiny-input-checkboxgroup {padding-top: 9px;}
+  .sidebar .checkbox label {min-height: 27px;}
+  .source-note {margin-top: 12px; padding-top: 8px; gap: 0; font-size: 12px;}
+}
 .page-content {max-width: 1600px; margin: 0 auto; padding: 23px 26px 36px; display: flex; flex-direction: column; gap: 20px;}
 .page-content > * {margin-bottom: 0; min-width: 0;}
 .intro,.page-content .card-header {display: flex; justify-content: space-between; align-items: center; gap: 14px;}
@@ -89,7 +101,11 @@ svg {flex-shrink: 0;}
 .total .metric-icon,.share .metric-icon {color: var(--accent); background: var(--soft);}
 .chart-card .plot-wrap {height: clamp(265px,32vh,410px); min-height: 265px; margin: 0 14px 10px;}
 .chart-card.temperature-grid .plot-wrap {height: 565px;}
+/* Keep the detail row reachable on small screens and short landscape windows. */
+.chart-card[data-full-screen="true"] {overflow-y: auto; overscroll-behavior: contain;}
 .chart-card[data-full-screen="true"] .plot-wrap {height: auto; flex: 1 1 0;}
+.chart-card.temperature-grid[data-full-screen="true"] .plot-wrap {min-height: 430px;}
+.chart-card.paired[data-full-screen="true"] .plot-wrap {min-height: 375px;}
 .chart-card .shiny-plot-output {min-height: 0; width: 100%;}
 .page-content .card .bslib-full-screen-enter {opacity: 1; background: #e8f2f7; color: #113d6e; top: 11px; right: 9px; bottom: auto;}
 .page-content .card .bslib-full-screen-enter:hover {background: var(--accent); color: white;}
@@ -99,7 +115,8 @@ svg {flex-shrink: 0;}
   color: var(--muted); background: #f5f9fb; display: grid; place-items: center; padding: 24px; text-align: center; border-radius: 8px;
 }
 .table-card .card-body {padding: 6px 21px 18px;}
-.table-wrap {overflow-x: auto; min-width: 0; font-size: 14px;}
+.table-wrap {min-width: 0; font-size: 14px;}
+.table-scroll {overflow-x: auto; overscroll-behavior-x: contain;}
 .table-wrap table {width: 100%; font-variant-numeric: tabular-nums; border-collapse: collapse;}
 .table-wrap th,.table-wrap td {padding: 11px 12px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap;}
 .table-wrap th {background: #f1f6fa; color: var(--text); font-weight: 600;}
@@ -132,16 +149,23 @@ svg {flex-shrink: 0;}
   .brand {height: 56px;}
   .navbar {min-height: 56px;}
   .navbar > .container-fluid {padding: 0 16px;}
-  .navbar .navbar-nav .nav-link {min-height: 46px; padding: 0 10px;}
+  .navbar .navbar-collapse.show {max-height: calc(100dvh - 115px); overflow-y: auto;}
+  .navbar .navbar-nav .nav-item,.navbar .navbar-nav .nav-link {min-height: clamp(38px, 12dvh, 46px);}
+  .navbar .navbar-nav .nav-link {padding: 0 10px;}
   .navbar .navbar-nav .nav-link.active {box-shadow: inset 3px 0 #6ad8d2;}
 }
-@media (max-width: 767px) {
-  .page-content {padding: 20px 14px; gap: 14px;}
+/* Only the full-width bslib overlay has a separate row for this label. */
+@media (max-width: 575.98px) {
   .bslib-sidebar-layout > .main {padding: 0 !important;}
   .bslib-sidebar-layout > .collapse-toggle {width: auto !important; height: 38px; gap: 7px; color: var(--accent); font-size: 14px; font-weight: 600;}
   .bslib-sidebar-layout > .collapse-toggle::after {content: "Filters";}
   .bslib-sidebar-layout > .collapse-toggle[aria-expanded=true]::after {content: "Back to charts";}
+}
+@media (max-width: 575.98px), (pointer: coarse) {
   .sidebar .checkbox label {min-height: 40px;}
+}
+@media (max-width: 767px) {
+  .page-content {padding: 20px 14px; gap: 14px;}
   h1 {font-size: 24px;}
   .intro p {font-size: 14px;}
   .metrics {gap: 10px !important;}
@@ -174,7 +198,7 @@ svg {flex-shrink: 0;}
 .selection .shiny-text-output,.metric .shiny-text-output {min-width: 1px; min-height: 1em;}
 .download-note {color: var(--muted); font-size: 14px; margin: 0 0 12px;}
 .table-card .card-body {min-width: 0;}
-.table-card .dataTables_wrapper {min-width: min-content;}
+.table-card .dataTables_wrapper {min-width: 0;}
 .table-card .dataTables_wrapper .dataTables_filter {margin: 0 0 12px; font-size: 14px;}
 .table-card .dataTables_wrapper .dataTables_filter input {border: 1px solid #b5cddc; border-radius: 6px; background: white; padding: 6px; width: 170px;}
 .table-card .dataTables_wrapper .dataTables_info,.table-card .dataTables_wrapper .dataTables_paginate {font-size: 13px; color: #44617b; padding-top: 12px;}
@@ -193,4 +217,119 @@ svg {flex-shrink: 0;}
   .step-day {margin: 0 0 0 26px;}
   .step-day .btn {min-height: 40px;}
   .table-card .dataTables_wrapper .dataTables_filter {float: none; text-align: left;}
+  .table-card .dataTables_wrapper .pagination {flex-wrap: wrap; justify-content: center;}
+  .table-card .pagination .page-link {font-size: 13px; padding: 8px 9px;}
 }
+
+/* HTML chart keys remain reachable when the graph is narrow or in full screen. */
+.chart-controls,.chart-actions,.chart-keys {display: flex; flex-wrap: wrap; align-items: center; gap: 5px;}
+.chart-controls {padding: 0 22px 6px; justify-content: space-between; gap: 8px; flex-shrink: 0;}
+.chart-actions {margin-left: auto;}
+.chart-controls button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 32px; border: 1px solid #d4e2eb; background: white; border-radius: 7px;
+  padding: 5px 10px; font-size: 13px; font-weight: 500; color: var(--text);
+}
+.chart-controls button:hover,.chart-controls button:focus-visible {border-color: var(--accent); color: var(--accent);}
+.chart-controls .chart-mode[aria-pressed=true],.chart-key[data-effect=focus][aria-pressed=true] {
+  background: var(--soft); border-color: #80bebf; color: #035862;
+}
+.chart-controls .chart-reset {color: var(--accent);}
+.chart-controls .chart-key {border-color: transparent; padding-inline: 5px;}
+.chart-key .swatch {width: 11px; height: 11px; border-radius: 3px; background: var(--series);}
+.chart-key .line-key {height: 0; width: 20px; border-top: 3px solid var(--series); border-radius: 0;}
+.chart-key[data-series="2011"] .line-key {border-style: dashed none none;}
+.chart-key.is-muted {color: var(--muted); text-decoration: line-through;}
+.chart-key.is-muted .swatch {opacity: .45;}
+.chart-controls .chart-key:disabled {color: var(--muted); cursor: default; border-color: transparent;}
+.chart-card .plotly:focus-visible {outline-offset: -3px;}
+.chart-card:has(.shiny-output-error) .chart-controls {display: none;}
+/* A validation message replaces the plot. Do not reserve a full chart's height
+   or offer date and season controls when no observations match. */
+.chart-card:has(.shiny-output-error-validation) :is(.step-day,.card-header .shiny-input-container) {display: none;}
+.chart-card:not([data-full-screen="true"]):has(.shiny-output-error-validation) .plot-wrap {
+  height: 128px; min-height: 128px;
+}
+.table-wrap:has(.htmlwidgets-error) {position: relative; height: 112px; overflow: clip;}
+.table-wrap .htmlwidgets-error {
+  inset: 0 !important; height: auto !important; max-width: none !important;
+  display: grid; place-items: center; text-align: center; background: #f5f9fb; border-radius: 8px;
+}
+.chart-card .plot-wrap {overflow: hidden; min-width: 0; position: relative;}
+/* A chart being rebuilt after a resize cannot accept a selection yet. */
+.chart-progress {
+  position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+  z-index: 1; pointer-events: none; visibility: hidden; white-space: nowrap;
+  background: var(--ink); color: white; font-size: 14px; padding: 6px 12px; border-radius: 8px;
+}
+.plot-wrap:has(.recalculating) .chart-progress {visibility: visible; transition: visibility 0s .18s;}
+.chart-card .plot-wrap .htmlwidgets-error {
+  inset: 0 !important; height: auto !important; max-width: none !important;
+}
+.chart-card .plotly {width: 100%; min-width: 0;}
+@media (pointer: coarse) {
+  .chart-card .plotly:not(.chart-dragging) .draglayer rect {touch-action: pan-y;}
+  .chart-controls button {min-height: 40px;}
+}
+@media (max-width: 767px) {
+  .chart-controls {padding: 0 12px 6px;}
+  .chart-controls button {font-size: 12px; padding-inline: 7px;}
+  .chart-keys {gap: 2px 6px;}
+  .chart-actions {margin-left: 0;}
+}
+
+.chart-card .plotly .point.linked-day {
+  stroke: #08223d !important; stroke-width: 3px !important; opacity: 1 !important;
+  fill: #6ad8d2 !important;
+}
+@media (max-width: 850px) {
+  .weather-counts .plot-wrap {min-height: 390px;}
+  .weather-counts .chart-keys {display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));}
+  .weather-counts .chart-key {justify-content: flex-start; text-align: left;}
+}
+
+/* Missing series have no legend action. A hidden series stays available to restore. */
+.chart-controls button[hidden] {display: none;}
+.chart-controls button:disabled {cursor: default;}
+.chart-controls .chart-mode:disabled {opacity: .6;}
+.chart-controls .chart-key:not(:disabled) {border-color: #dce7ef; padding-inline: 9px;}
+.chart-controls .chart-key:not(:disabled):hover {background: #f3f8fa; border-color: var(--accent);}
+.chart-controls .chart-key[data-effect=focus][aria-pressed=true] {border-color: #80bebf;}
+.chart-actions .chart-mode svg {color: var(--accent);}
+.chart-actions .chart-mode[aria-pressed=true] {box-shadow: inset 0 -2px var(--accent);}
+@media (max-width: 580px) {
+  .chart-actions .chart-mode svg {display: none;}
+  .chart-controls .chart-key:not(:disabled) {padding-inline: 6px;}
+  .chart-controls .chart-key {min-height: 36px;}
+  .temperature-grid .chart-keys {gap: 4px;}
+}
+
+/* Only presentation fades. Axes, labels and observations always show final values. */
+@keyframes bike-enter {
+  from {opacity: .65;}
+  to {opacity: 1;}
+}
+@media (prefers-reduced-motion: no-preference) {
+  .chart-controls button,.page-content .btn,.sidebar .btn,.navbar .nav-link,
+  .page-content .bslib-full-screen-enter,#year span {
+    transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease,
+                box-shadow 150ms ease;
+  }
+  .page-content .card {
+    transition: border-color 180ms ease, box-shadow 180ms ease;
+  }
+  .tab-pane.active > .page-content {animation: bike-enter 170ms ease-out;}
+  .chart-card .js-plotly-plot > .plot-container {animation: bike-enter 210ms ease-out;}
+  .chart-card .hoverlayer .hovertext {animation: bike-enter 110ms ease-out;}
+  .chart-card .trace,.chart-card .point,.chart-key .swatch {
+    transition: opacity 130ms ease, stroke-width 130ms ease, fill 130ms ease;
+  }
+  .table-wrap td {transition: background-color 130ms ease;}
+}
+@media (hover: hover) {
+  .page-content .chart-card:hover,.page-content .table-card:hover {
+    border-color: #b7cfdd;
+    box-shadow: 0 3px 12px rgb(8 34 61 / 8%);
+  }
+}
+.chart-card:focus-within {border-color: #80bebf;}

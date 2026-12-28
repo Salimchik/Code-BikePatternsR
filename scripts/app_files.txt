@@ -2,12 +2,14 @@ app.R
 R/analysis.R
 R/bike_analysis.R
 R/bike_charts.R
+R/interactive_plots.R
 R/plots.R
 R/server.R
 R/tables.R
 R/theme.R
 R/ui.R
 data/day.csv
+www/charts.js
 www/download.js
 www/navigation.js
 www/styles.css

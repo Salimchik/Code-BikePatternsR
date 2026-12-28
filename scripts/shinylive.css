@@ -1,0 +1,33 @@
+/* Shinylive displays this status outside the app frame while starting webR. */
+#root .loading-status {
+  background: #f3f7fa;
+  color: #08223d;
+}
+#root .loading-content {gap: 18px;}
+#root .loading-content::before {
+  content: "BikePatternsR";
+  font: 600 23px/1.2 "Segoe UI", system-ui, sans-serif;
+  letter-spacing: -.5px;
+}
+#root .loading-animation {
+  --animation-start-color: #9ad5d4;
+  --animation-end-color: #04707a;
+}
+#root .loading-below {position: static; width: 100%; min-height: 72px;}
+#root .loading-progress {width: min(220px, 85%); height: 5px; background: #d3e4eb;}
+#root .loading-progress-fill {background: #04707a;}
+#root .loading-stage, #root .loading-count {
+  color: #243e59;
+  font: 500 15px/1.5 "Segoe UI", system-ui, sans-serif;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+@media (max-height: 280px) {
+  #root .loading-animation {display: none;}
+}
+@media (prefers-reduced-motion: reduce) {
+  #root .loading-status *, #root .loading-status *::before, #root .loading-status *::after {
+    animation: none;
+    transition: none;
+  }
+}
