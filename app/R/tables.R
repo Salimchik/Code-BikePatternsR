@@ -34,7 +34,8 @@ summary_widget <- function(data, searchable = FALSE) {
     data, rownames = FALSE, colnames = unname(labels[names(data)]),
     class = "compact hover", selection = "none", escape = TRUE,
     options = list(
-      dom = paste0(if (searchable) "f" else "", "t", if (paged) "ip" else ""),
+      # Only the grid can pan horizontally. Search and paging stay in view.
+      dom = paste0(if (searchable) "f" else "", '<"table-scroll"t>', if (paged) "ip" else ""),
       searching = searchable, paging = paged, pageLength = 8, autoWidth = FALSE,
       columnDefs = columns, order = list(),
       language = list(search = "Search", zeroRecords = "No rows match this search.")

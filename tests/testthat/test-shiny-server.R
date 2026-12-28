@@ -36,17 +36,13 @@ testthat::test_that("weather panels share the filters and keep the comparison se
     testthat::expect_equal(kpi_summary()$total, 4459)
     testthat::expect_equal(kpi_summary()$median, 4459)
     testthat::expect_equal(tables$top5_days()$cnt, 4459)
-    # Simulate the single July dot. The x axis has text categories, but ggplot
-    # offsets the dots horizontally. A click must use the offset coordinates.
-    point <- list(
-      x = 3.17, y = 1264, coords_img = list(x = 277, y = 273.6),
-      img_css_ratio = list(x = 1, y = 1), panelvar1 = "Casual users",
-      mapping = list(panelvar1 = "user_type"),
-      domain = list(left = 0.4, right = 4.6, bottom = 0, top = 4000,
-                    discrete_limits = list(x = bike_weather_levels)),
-      range = list(left = 0, right = 420, bottom = 400, top = 0)
-    )
-    session$setInputs(by_weather_click = point)
+    session$setInputs(counts_inspect = "Summer")
+    testthat::expect_match(output$counts_detail, "Summer.*1 day .*Light rain or snow 1")
+    session$setInputs(counts_inspect = "Winter")
+    testthat::expect_match(output$counts_detail, "Winter.*0 days.*unchanged")
+    testthat::expect_identical(selected_comparison_season(), "Summer")
+    # Identify the original observation even after horizontal jitter and zoom.
+    session$setInputs("plotly_click-by_weather" = '[{"key":"2012-07-21|Casual users"}]')
     testthat::expect_match(output$by_weather_detail, "2012-07-21.*Casual users.*1,264")
     session$setInputs(weather = "Heavy rain or snow")
     testthat::expect_identical(selected_comparison_season(), "")
@@ -77,14 +73,11 @@ testthat::test_that("selections, panels and downloads follow the same filters", 
     testthat::expect_identical(selected_table()$cnt[1], 8714L)
     testthat::expect_equal(as.character(selected_table()$dteday[1]), "2012-09-15")
 
-    # At full scale a pointer can be a fraction of a day left of the peak.
-    peak <- as.numeric(as.Date("2012-09-15"))
-    session$setInputs(daily_click = list(
-      x = peak - 0.6, y = 8714, coords_css = list(x = 99.4, y = 12.86),
-      coords_img = list(x = 99.4, y = 12.86), img_css_ratio = list(x = 1, y = 1),
-      domain = list(left = peak - 100, right = peak + 100, bottom = 0, top = 10000),
-      range = list(left = 0, right = 200, bottom = 100, top = 0)
-    ), top_click = list(y = 5))
+    # The chart reports the date, independent of pixel density and zoom.
+    session$setInputs(
+      "plotly_click-daily" = '[{"key":"2012-09-15"}]',
+      "plotly_click-top" = '[{"key":"2012-09-15"}]'
+    )
     testthat::expect_match(output$daily_detail, "2012-09-15.*8,714")
     testthat::expect_match(output$top_detail, "2012-09-15.*8,714")
     session$setInputs(next_day = 1)
@@ -130,19 +123,79 @@ testthat::test_that("a cached plot returns only for the same selection", {
       year = "2011", season = bike_plot_seasons, weather = bike_weather_levels,
       day_type = "all"
     )
-    pictures <- function() {
+    widgets <- function() {
       vapply(c("daily", "monthly", "temperature", "top"),
-             function(id) output[[id]]$src, character(1))
+             function(id) as.character(output[[id]]), character(1))
     }
-    original <- pictures()
+    original <- widgets()
     testthat::expect_true(all(nzchar(original)))
     session$setInputs(year = "2012")
-    testthat::expect_true(all(pictures() != original))
+    testthat::expect_true(all(widgets() != original))
     testthat::expect_equal(kpi_summary()$days, 366)
     session$setInputs(weather = character(0))
     testthat::expect_error(output$temperature, "No days match")
     session$setInputs(year = "2011", weather = bike_weather_levels)
-    testthat::expect_identical(pictures(), original)
+    testthat::expect_identical(widgets(), original)
     testthat::expect_equal(kpi_summary()$days, 365)
+  })
+})
+
+testthat::test_that("day navigation follows filtered dates and resets on selection changes", {
+  shiny::testServer(dashboard$bike_server(app_days), {
+    session$setInputs(year = "2011", season = bike_plot_seasons,
+                      weather = bike_weather_levels, day_type = "Working day", reset = 0)
+    session$setInputs(next_day = 1)
+    testthat::expect_equal(selected_date(), as.Date("2011-01-03"))
+    session$setInputs(previous_day = 1)
+    testthat::expect_equal(selected_date(), as.Date("2011-01-03"))
+
+    # The next working day after Friday is Monday, skipping the weekend.
+    session$setInputs(daily_inspect = "2011-01-07")
+    session$setInputs(next_day = 2)
+    testthat::expect_match(output$daily_detail, "2011-01-10.*1,321")
+    session$setInputs(previous_day = 2)
+    testthat::expect_match(output$daily_detail, "2011-01-07.*1,510")
+
+    session$setInputs(year = "2012", season = "Summer",
+                      weather = "Light rain or snow", day_type = "all")
+    testthat::expect_null(selected_date())
+    testthat::expect_match(output$daily_detail, "2012-07-21.*4,459")
+    session$setInputs(weather = character(0))
+    testthat::expect_match(output$daily_detail, "Reset filters")
+    session$setInputs(reset = 1)
+    testthat::expect_match(output$daily_detail, "Select a day")
+    session$setInputs(previous_day = 3)
+    session$setInputs(next_day = 3)
+    testthat::expect_equal(selected_date(), as.Date("2012-12-31"))
+  })
+})
+
+testthat::test_that("rapid chart filters settle together while reset and downloads stay immediate", {
+  shiny::testServer(dashboard$bike_server(app_days), {
+    session$setInputs(tab = "overview", year = "all", day_type = "all", reset = 0,
+                       season = bike_plot_seasons, weather = bike_weather_levels,
+                       summary_name = "weather_summary")
+    session$setInputs(year = "2011")
+    session$elapse(60)
+    session$setInputs(year = "2012")
+    session$elapse(80)
+    testthat::expect_equal(kpi_summary()$days, 731)
+    session$elapse(80)
+    testthat::expect_equal(kpi_summary()$days, 366)
+    testthat::expect_true(all(format(filtered_data()$dteday, "%Y") == "2012"))
+
+    # Reset during the short wait must discard the pending filter change.
+    session$setInputs(season = "Summer")
+    session$setInputs(reset = 1)
+    testthat::expect_equal(kpi_summary()$days, 731)
+    session$elapse(200)
+    testthat::expect_equal(kpi_summary()$days, 731)
+
+    # The tab with Download CSV must apply a pending selection immediately.
+    session$setInputs(year = "2011", season = bike_plot_seasons)
+    session$setInputs(tab = "methods")
+    testthat::expect_equal(sum(read.csv(output$download)$days), 365)
+    session$setInputs(year = "2012")
+    testthat::expect_equal(read.csv(output$download)$days[1], 237)
   })
 })

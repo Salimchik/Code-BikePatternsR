@@ -35,7 +35,11 @@ build_bike_site <- function() {
     bundle, site, wasm_packages = TRUE, assets_version = "0.11.2",
     template_params = list(
       title = "BikePatternsR",
-      include_in_head = '<link rel="icon" href="data:,">'
+      include_in_head = paste(
+        '<link rel="icon" href="data:,">', "<style>",
+        paste(readLines("scripts/shinylive.css", warn = FALSE), collapse = "\n"),
+        "</style>", sep = "\n"
+      )
     )
   )
 
@@ -50,7 +54,7 @@ build_bike_site <- function() {
   webr <- file.path(site, "shinylive/webr")
   packages <- readRDS(file.path(webr, "packages/metadata.rds"))
   # The runtime itself includes shiny and bslib.
-  if (!all(c("ggplot2", "dplyr", "tidyr", "DT") %in% names(packages))) {
+  if (!all(c("ggplot2", "dplyr", "tidyr", "DT", "plotly", "htmlwidgets") %in% names(packages))) {
     stop("Missing webR dependencies. Check which packages were detected.")
   }
   for (name in names(packages)) {

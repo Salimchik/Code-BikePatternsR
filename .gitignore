@@ -59,3 +59,4 @@ rsconnect/
 # Local development files
 /PROGRESS.md
 /mock_ui/
+/tests/browser/node_modules/
